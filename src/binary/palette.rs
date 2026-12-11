@@ -83,8 +83,16 @@ fn process_palette_chunks(
     for chunk in chunks.iter() {
         // The aseprite palette chunk is a bit weird. Both the palette size
         // and the color indices use `DWORD` (u32) as data type. Indexed
-        // colors use `BYTE` (u8) though.
-        for (entry, color_idx) in chunk.entries.iter().zip(chunk.indices.clone()) {
+        // colors use `BYTE` (u8) though. This is due to the palette being
+        // allowed to contain more than 256 colors even if the color depth
+        // for indexed files is 8 bits.
+        for (entry, color_idx) in chunk
+            .entries
+            .iter()
+            .zip(chunk.indices.clone())
+            .take_while(|entry| entry.1 < 256)
+        {
+            let color_idx = u8::try_from(color_idx).map_err(|_| PaletteError::IndexOutOfBounds)?;
             palette.colors[usize::from(color_idx)] = entry.color;
             ok = true;
         }
