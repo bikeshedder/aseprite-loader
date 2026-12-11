@@ -6,14 +6,12 @@ use nom::{bytes::complete::take, combinator::cond, multi::count, Parser};
 use crate::binary::{
     errors::{ParseError, ParseResult},
     palette::PaletteError,
-    scalars::{
-        parse_color, parse_dword_as_u8, parse_dword_as_usize, parse_string, word, Color, Word,
-    },
+    scalars::{dword, parse_color, parse_dword_as_usize, parse_string, word, Color, Word},
 };
 
 #[derive(Debug)]
 pub struct PaletteChunk<'a> {
-    pub indices: RangeInclusive<u8>,
+    pub indices: RangeInclusive<u32>,
     pub entries: Vec<PaletteEntry<'a>>,
 }
 
@@ -31,14 +29,8 @@ bitflags! {
 
 pub fn parse_palette_chunk(input: &[u8]) -> ParseResult<'_, PaletteChunk<'_>> {
     let (input, palette_size) = parse_dword_as_usize(input)?;
-    let (input, first_color_index) = parse_dword_as_u8(
-        input,
-        ParseError::PaletteError(PaletteError::FirstColorIndexOutOfBounds),
-    )?;
-    let (input, last_color_index) = parse_dword_as_u8(
-        input,
-        ParseError::PaletteError(PaletteError::LastColorIndexOutOfBounds),
-    )?;
+    let (input, first_color_index) = dword(input)?;
+    let (input, last_color_index) = dword(input)?;
     if first_color_index > last_color_index {
         return Err(nom::Err::Failure(ParseError::PaletteError(
             PaletteError::FirstColorIndexGreaterThanLastColorIndex,

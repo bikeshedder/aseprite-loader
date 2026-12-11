@@ -475,7 +475,7 @@ fn normal(back: Color, front: Color, opacity: u8) -> Color {
     }
 
     let front_a = mul8(front.a_i32(), opacity as i32) as i32;
-    let res_a = front_a as i32 + back.a_i32() - mul8(back.a_i32(), front_a) as i32;
+    let res_a = front_a + back.a_i32() - mul8(back.a_i32(), front_a) as i32;
 
     let res_r = back.r_i32() + ((front.r_i32() - back.r_i32()) * front_a) / res_a;
     let res_g = back.g_i32() + ((front.g_i32() - back.g_i32()) * front_a) / res_a;
@@ -485,23 +485,17 @@ fn normal(back: Color, front: Color, opacity: u8) -> Color {
 }
 
 fn merge(back: Color, front: Color, opacity: u8) -> Color {
-    let res_r;
-    let res_g;
-    let res_b;
-
-    if back.a == 0 {
-        res_r = front.r;
-        res_g = front.g;
-        res_b = front.b;
+    let (res_r, res_g, res_b) = if back.a == 0 {
+        (front.r, front.g, front.b)
     } else if front.a == 0 {
-        res_r = back.r;
-        res_g = back.g;
-        res_b = back.b;
+        (back.r, back.g, back.b)
     } else {
-        res_r = blend8(back.r, front.r, opacity);
-        res_g = blend8(back.g, front.g, opacity);
-        res_b = blend8(back.b, front.b, opacity);
-    }
+        (
+            blend8(back.r, front.r, opacity),
+            blend8(back.g, front.g, opacity),
+            blend8(back.b, front.b, opacity),
+        )
+    };
     let res_a = blend8(back.a, front.a, opacity);
 
     if res_a == 0 {
